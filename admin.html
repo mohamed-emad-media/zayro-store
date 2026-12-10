@@ -336,7 +336,7 @@ async function loadOrders(){
           <b>${h(o.customer_name)} · ${h(o.phone)}</b>
           <span class="pill ${cls}">${h(o.status)}</span>
         </div>
-        <div class="hint">${new Date(o.created_at).toLocaleString("ar-EG")} · ${payLbl} · ${money(o.total)}</div>
+        <div class="hint">${new Date(o.created_at).toLocaleString("ar-EG")} · ${payLbl} · ${money(o.total)} · <span class="pill ${o.payment_status==="paid"?"done":o.payment_status==="pending"?"new":""}">${o.payment_status==="paid"?"اتحول واتأكد":"تحويل منتظر"}</span></div>
         <div class="items" style="margin:8px 0">${h(items)}</div>
         <div class="hint">${h(o.city||"")} — ${h(o.address||"")}${o.notes?" · ملاحظات: "+h(o.notes):""}</div>
         <div class="flex" style="margin-top:10px">

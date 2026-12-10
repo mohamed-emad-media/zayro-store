@@ -272,7 +272,7 @@ function startCheckout(){
     <label>طريقة الدفع</label>
     <div class="pay">
       <label class="payopt"><input type="radio" name="pay" value="instapay" checked><span><b>إنستاباي</b><small>تحويل على ${PAY.instapay} — تظهرلك التعليمات بعد الأوردر</small></span></label>
-      <label class="payopt"><input type="radio" name="pay" value="wallet"><span><b>محفظة إلكترونية</b><small>فودافون كاش على ${PAY.wallet}</small></span></label>
+      <label class="payopt"><input type="radio" name="pay" value="wallet"><span><b>محفظة إلكترونية</b><small>تحويل على محفظة ${PAY.wallet} — تعليمات بعد الأوردر</small></span></label>
       <label class="payopt"><input type="radio" name="pay" value="cod"><span><b>الدفع عند الاستلام</b><small>كاش للمندوب (رسوم إضافية ممكنة)</small></span></label>
     </div>
     <div class="err" id="f_err"></div>
@@ -299,15 +299,21 @@ async function submitOrder(){
     total: total(), payment_method: pay
   };
   try{
-    const rows = await api("/rest/v1/orders?select=id,created_at", {method:"POST", headers:{Prefer:"return=representation"}, body: JSON.stringify(order)});
-    const ref = (rows && rows[0] && rows[0].id ? rows[0].id.slice(0,8) : "").toUpperCase();
+    const rpc = await api("/rest/v1/rpc/place_order", {method:"POST", body: JSON.stringify({
+      p_customer_name: order.customer_name, p_phone: order.phone, p_city: order.city,
+      p_address: order.address, p_notes: order.notes, p_items: order.items,
+      p_total: order.total, p_payment_method: order.payment_method
+    })});
+    const ref = (rpc && rpc.id ? String(rpc.id).slice(0,8) : "").toUpperCase();
     const msg = `أوردر ZAYRO رقم ${ref}\n${name} — ${phone}\n${city} ${area}\n${addr}\n${CART.map(l=>`• ${l.name}${l.size?" ("+l.size+")":""} × ${l.qty}`).join("\n")}\nالإجمالي: ${money(total())}\nالدفع: ${pay==="instapay"?"إنستاباي":pay==="wallet"?"محفظة إلكترونية":"عند الاستلام"}`;
     const payBox = pay === "cod" ? "" : `<div class="paybox">
-        <b>حوّل ${money(total())} على ${pay==="instapay" ? "إنستاباي" : "المحفظة"}:</b>
+        <b>حوّل ${money(total())} على ${pay==="instapay" ? "إنستاباي" : "المحفظة"} (الدفع لسه معلّق):</b>
         <div class="num">${pay==="instapay" ? PAY.instapay : PAY.wallet}</div>
         <ul>
+          <li>حالة الدفع: <b>تحويل منتظر</b> — مش مدفوع لحد ما نتأكد من التحويل.</li>
           <li>بعد التحويل، ابعت صورة التحويل على واتساب ومعاها رقم الأوردر ${ref}.</li>
-          <li>الأوردر بيتجهز بعد تأكيد الدفع، والتوصيل ٣-٥ أيام عمل.</li>
+          <li>الأوردر بيتجهز بعد تأكيد التحويل، والتوصيل ٣-٥ أيام عمل.</li>
+          <li>إحنا مش بنطلب منك PIN أو OTP أو أي كود من المحفظة — لو حد طلبه، متبعتوش.</li>
         </ul>
       </div>`;
     document.getElementById("sheet").innerHTML = `<div class="done">
